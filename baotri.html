@@ -16,10 +16,8 @@
 <body>
 <!--
   Wrapper cho HỆ THỐNG BẢO TRÌ TOÀN NHÀ MÁY v2.
-  Mục đích: mở app qua domain riêng thay vì vào thẳng script.google.com.
-
-  Trang này KHÔNG tự chèn thêm gì vào app — chỉ một thẻ iframe, nên tốc độ tải
-  gần như không đổi (thêm đúng một file HTML ~1KB từ CDN của GitHub Pages).
+  Mục đích: mở app qua domain riêng thay vì vào thẳng script.google.com,
+  nhờ đó không dính banner cảnh báo của Google.
 
   Nếu deploy lại Apps Script mà URL /exec đổi thì sửa hằng số EXEC bên dưới.
 -->
@@ -27,17 +25,32 @@
 <script>
   var EXEC = 'https://script.google.com/macros/s/AKfycbzQ_FpIUi6ZedTCaxPQjaoWDDiDYe2ZNHCCk3ofBXVVkNZY_DgJhBnwNmFpxOVMCj9G/exec';
 
+  var f = document.getElementById('appFrame');
+
   // Chuyển tiếp nguyên vẹn tham số trên URL sang app.
   // BẮT BUỘC phải có: QR trên máy mang ?may=..., link cá nhân của thợ mang
   // ?tho=...&token=... — không chuyển tiếp thì mở ra chỉ còn trang hướng dẫn.
-  var f = document.getElementById('appFrame');
   f.src = EXEC + (location.search || '');
 
-  // Fallback cho trình duyệt chưa hỗ trợ 100dvh: tự đo chiều cao thật màn hình.
-  function fixHeight() { f.style.height = window.innerHeight + 'px'; }
-  window.addEventListener('resize', fixHeight);
-  window.addEventListener('orientationchange', fixHeight);
-  fixHeight();
+  // --- Chiều cao ------------------------------------------------------------
+  // Trình duyệt hiểu dvh thì KHÔNG đụng vào chiều cao. Đặt style.height trực tiếp
+  // sẽ đè mất 100dvh của CSS, mà lúc trang vừa mở từ shortcut ghim ra màn hình
+  // chính thì window.innerHeight có thể còn là 0 — iframe bị ép về 0 và không vẽ
+  // gì, phải chạm vào màn hình mới bắn resize để sửa lại. Chính là lỗi "quay mãi,
+  // chạm vào mới hiện" trên Chrome Android.
+  var hoTroDvh = window.CSS && CSS.supports && CSS.supports('height', '100dvh');
+
+  if (!hoTroDvh) {
+    function fixHeight() {
+      var h = window.innerHeight;
+      if (h > 0) f.style.height = h + 'px'; // không bao giờ đặt 0
+    }
+    window.addEventListener('resize', fixHeight);
+    window.addEventListener('orientationchange', fixHeight);
+    window.addEventListener('pageshow', fixHeight);
+    f.addEventListener('load', fixHeight);
+    fixHeight();
+  }
 </script>
 </body>
 </html>
