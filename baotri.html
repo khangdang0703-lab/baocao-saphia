@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bảo trì nhà máy</title>
+<style>
+  html, body { margin:0; padding:0; height:100%; background:#f8f9fa; }
+  iframe {
+    position:fixed; inset:0; border:none; display:block;
+    width:100vw; height:100vh;      /* fallback cho trình duyệt cũ */
+    width:100dvw; height:100dvh;    /* chiều cao thật, trừ thanh địa chỉ mobile */
+  }
+</style>
+</head>
+<body>
+<!--
+  Wrapper cho HỆ THỐNG BẢO TRÌ TOÀN NHÀ MÁY v2.
+  Mục đích: mở app qua domain riêng thay vì vào thẳng script.google.com.
+
+  Trang này KHÔNG tự chèn thêm gì vào app — chỉ một thẻ iframe, nên tốc độ tải
+  gần như không đổi (thêm đúng một file HTML ~1KB từ CDN của GitHub Pages).
+
+  Nếu deploy lại Apps Script mà URL /exec đổi thì sửa hằng số EXEC bên dưới.
+-->
+<iframe id="appFrame" allow="clipboard-write"></iframe>
+<script>
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzQ_FpIUi6ZedTCaxPQjaoWDDiDYe2ZNHCCk3ofBXVVkNZY_DgJhBnwNmFpxOVMCj9G/exec';
+
+  // Chuyển tiếp nguyên vẹn tham số trên URL sang app.
+  // BẮT BUỘC phải có: QR trên máy mang ?may=..., link cá nhân của thợ mang
+  // ?tho=...&token=... — không chuyển tiếp thì mở ra chỉ còn trang hướng dẫn.
+  var f = document.getElementById('appFrame');
+  f.src = EXEC + (location.search || '');
+
+  // Fallback cho trình duyệt chưa hỗ trợ 100dvh: tự đo chiều cao thật màn hình.
+  function fixHeight() { f.style.height = window.innerHeight + 'px'; }
+  window.addEventListener('resize', fixHeight);
+  window.addEventListener('orientationchange', fixHeight);
+  fixHeight();
+</script>
+</body>
+</html>
