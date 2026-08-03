@@ -3,7 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f8f9fa">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bảo trì">
 <title>Bảo trì nhà máy</title>
+
+<!-- Bắt tay DNS/TLS với Google ngay từ lúc đọc thẻ head, không đợi tới khi gán
+     src cho iframe. Tiết kiệm được vài trăm ms trên mạng di động. -->
+<link rel="preconnect" href="https://script.google.com" crossorigin>
+<link rel="preconnect" href="https://googleusercontent.com" crossorigin>
+<link rel="dns-prefetch" href="https://script.google.com">
+
 <style>
   html, body { margin:0; padding:0; height:100%; background:#f8f9fa; }
   iframe {
@@ -11,40 +22,93 @@
     width:100vw; height:100vh;      /* fallback cho trình duyệt cũ */
     width:100dvw; height:100dvh;    /* chiều cao thật, trừ thanh địa chỉ mobile */
   }
+  #cho {
+    position:fixed; inset:0; z-index:10;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:16px; padding:0 32px; text-align:center;
+    background:#f8f9fa; color:#5f6368;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; font-size:15px;
+    transition:opacity .25s; line-height:1.5;
+  }
+  #cho.an { opacity:0; pointer-events:none; }
+  .quay {
+    width:34px; height:34px; border:3px solid #dadce0; border-top-color:#1a73e8;
+    border-radius:50%; animation:xoay .8s linear infinite;
+  }
+  @keyframes xoay { to { transform:rotate(360deg); } }
+  #lau, #hong { display:none; font-size:14px; }
+  #hong a { color:#1a73e8; }
 </style>
 </head>
 <body>
 <!--
   Wrapper cho HỆ THỐNG BẢO TRÌ TOÀN NHÀ MÁY v2.
-  Mục đích: mở app qua domain riêng thay vì vào thẳng script.google.com,
-  nhờ đó không dính banner cảnh báo của Google.
+  Mục đích: mở app qua domain riêng thay vì vào thẳng script.google.com, nhờ đó
+  không dính banner "Ứng dụng này do một người dùng Google Apps Script tạo".
 
   Nếu deploy lại Apps Script mà URL /exec đổi thì sửa hằng số EXEC bên dưới.
 -->
-<iframe id="appFrame" allow="clipboard-write"></iframe>
+
+<div id="cho">
+  <div class="quay"></div>
+  <div>Đang mở hệ thống…</div>
+  <div id="lau">Lần mở đầu sau một thời gian không ai dùng có thể mất 20–30 giây,
+    do máy chủ Google phải khởi động lại. Vui lòng chờ, đừng tắt.</div>
+  <div id="hong">Không mở được. Kiểm tra kết nối mạng rồi
+    <a href="" id="thuLai">bấm vào đây để thử lại</a>.</div>
+</div>
+
+<iframe id="appFrame" allow="clipboard-write" title="Hệ thống bảo trì nhà máy"></iframe>
+
 <script>
   var EXEC = 'https://script.google.com/macros/s/AKfycbzQ_FpIUi6ZedTCaxPQjaoWDDiDYe2ZNHCCk3ofBXVVkNZY_DgJhBnwNmFpxOVMCj9G/exec';
 
   var f = document.getElementById('appFrame');
+  var cho = document.getElementById('cho');
 
   // Chuyển tiếp nguyên vẹn tham số trên URL sang app.
-  // BẮT BUỘC phải có: QR trên máy mang ?may=..., link cá nhân của thợ mang
-  // ?tho=...&token=... — không chuyển tiếp thì mở ra chỉ còn trang hướng dẫn.
+  // BẮT BUỘC: QR trên máy mang ?may=..., link cá nhân của thợ mang ?tho=...&token=...
+  // Không chuyển tiếp thì mở ra chỉ còn trang hướng dẫn.
   f.src = EXEC + (location.search || '');
+
+  // --- Màn hình chờ ---------------------------------------------------------
+  // Không có nó thì suốt lúc Apps Script khởi động nguội, người dùng nhìn thấy
+  // trang trắng trơn và tưởng hệ thống hỏng.
+  var xong = false;
+  function anManCho() {
+    if (xong) return;
+    xong = true;
+    cho.classList.add('an');
+    setTimeout(function () { cho.style.display = 'none'; }, 300);
+  }
+  f.addEventListener('load', anManCho);
+
+  // Chờ quá 8 giây thì giải thích vì sao lâu, quá 45 giây thì cho đường thử lại.
+  setTimeout(function () {
+    if (!xong) document.getElementById('lau').style.display = 'block';
+  }, 8000);
+  setTimeout(function () {
+    if (!xong) document.getElementById('hong').style.display = 'block';
+  }, 45000);
+
+  document.getElementById('thuLai').addEventListener('click', function (e) {
+    e.preventDefault();
+    location.reload();
+  });
 
   // --- Chiều cao ------------------------------------------------------------
   // Trình duyệt hiểu dvh thì KHÔNG đụng vào chiều cao. Đặt style.height trực tiếp
   // sẽ đè mất 100dvh của CSS, mà lúc trang vừa mở từ shortcut ghim ra màn hình
   // chính thì window.innerHeight có thể còn là 0 — iframe bị ép về 0 và không vẽ
-  // gì, phải chạm vào màn hình mới bắn resize để sửa lại. Chính là lỗi "quay mãi,
-  // chạm vào mới hiện" trên Chrome Android.
+  // gì, phải chạm vào màn hình mới bắn resize để sửa lại. Chính là lỗi
+  // "quay mãi, chạm vào mới hiện" trên Chrome Android.
   var hoTroDvh = window.CSS && CSS.supports && CSS.supports('height', '100dvh');
 
   if (!hoTroDvh) {
-    function fixHeight() {
+    var fixHeight = function () {
       var h = window.innerHeight;
       if (h > 0) f.style.height = h + 'px'; // không bao giờ đặt 0
-    }
+    };
     window.addEventListener('resize', fixHeight);
     window.addEventListener('orientationchange', fixHeight);
     window.addEventListener('pageshow', fixHeight);
